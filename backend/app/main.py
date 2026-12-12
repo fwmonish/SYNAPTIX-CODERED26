@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import uuid
 from datetime import datetime, timezone
 
 import networkx as nx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.data.samples import SAMPLE_DATASETS
@@ -15,6 +16,7 @@ from app.nlp.extractor import (
     extract_entities_and_relations,
     is_spacy_loaded,
 )
+from app.nlp.pdf_parser import PdfExtractionError, extract_text_from_pdf_bytes
 from app.schemas import (
     EngineMetadata,
     HealthResponse,
@@ -128,6 +130,47 @@ async def ingest_text(payload: IngestRequest) -> KnowledgeGraph:
             text=cleaned,
             max_entities=payload.maxEntities,
             include_cooccurrence=payload.includeCooccurrence,
+        )
+    except OSError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"spaCy model '{SPACY_MODEL_NAME}' is unavailable: {exc}",
+        ) from exc
+
+
+@app.post("/api/ingest/pdf", response_model=KnowledgeGraph)
+async def ingest_pdf(
+    file: UploadFile = File(...),
+    title: str | None = Form(default=None),
+    maxEntities: int = Form(default=60, ge=5, le=150),
+    includeCooccurrence: bool = Form(default=True),
+) -> KnowledgeGraph:
+    filename = (file.filename or "").strip()
+    if filename and not filename.lower().endswith(".pdf"):
+        raise HTTPException(
+            status_code=400,
+            detail="Only .pdf files are accepted on this endpoint.",
+        )
+
+    raw_bytes = await file.read()
+    try:
+        extracted_text = await asyncio.to_thread(extract_text_from_pdf_bytes, raw_bytes)
+    except PdfExtractionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+    resolved_title = (
+        title.strip()
+        if title and title.strip()
+        else (os.path.splitext(filename)[0] if filename else "Uploaded PDF Document")
+    )[:200]
+
+    try:
+        return await asyncio.to_thread(
+            build_knowledge_graph,
+            title=resolved_title,
+            text=extracted_text,
+            max_entities=maxEntities,
+            include_cooccurrence=includeCooccurrence,
         )
     except OSError as exc:
         raise HTTPException(

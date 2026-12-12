@@ -1,62 +1,35 @@
-import { useEffect, useState } from 'react';
-import { OFFLINE_SAMPLE_GRAPH } from './data/sampleGraph';
-import { fetchHealth, fetchSampleGraph } from './services/api';
-import type { HealthResponse, KnowledgeGraph } from './types/graph';
+import { useEffect } from 'react';
+import { LandingExperience } from './components/landing/LandingExperience';
+import { WorkspaceShell } from './components/workspace/WorkspaceShell';
+import { fetchHealth } from './services/api';
+import { useGraphStore } from './store/useGraphStore';
 
 export default function App() {
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [graph, setGraph] = useState<KnowledgeGraph>(OFFLINE_SAMPLE_GRAPH);
-  const [modeNote, setModeNote] = useState<string>('Checking backend...');
+  const screen = useGraphStore((s) => s.screen);
+  const reducedMotion = useGraphStore((s) => s.reducedMotion);
+  const setHealth = useGraphStore((s) => s.setHealth);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('reduced-motion', reducedMotion);
+  }, [reducedMotion]);
 
   useEffect(() => {
     let active = true;
-    async function load() {
+    async function checkBackend() {
       try {
-        const [h, g] = await Promise.all([fetchHealth(), fetchSampleGraph()]);
+        const health = await fetchHealth();
         if (!active) return;
-        setHealth(h);
-        setGraph(g);
-        setModeNote(`Connected (${h.spacyModel}, NetworkX ${h.networkxVersion})`);
+        setHealth(health, health.status === 'ok');
       } catch {
         if (!active) return;
-        setGraph(OFFLINE_SAMPLE_GRAPH);
-        setModeNote('Offline fallback dataset active');
+        setHealth(null, false);
       }
     }
-    void load();
+    void checkBackend();
     return () => {
       active = false;
     };
-  }, []);
+  }, [setHealth]);
 
-  return (
-    <main style={{ maxWidth: 880, margin: '48px auto', padding: '0 24px' }}>
-      <h1 style={{ letterSpacing: '0.18em', fontSize: 20 }}>SYNAPTIX — PHASE 1 FOUNDATION</h1>
-      <p style={{ color: '#8ea1bf', fontSize: 14 }}>
-        Canonical schema, FastAPI + spaCy + NetworkX engine, and offline sample contract ready.
-      </p>
-      <section
-        style={{
-          marginTop: 24,
-          padding: 20,
-          borderRadius: 12,
-          border: '1px solid #1c2b42',
-          background: '#0c1220',
-        }}
-      >
-        <div>
-          <strong>Status:</strong> {modeNote}
-        </div>
-        <div style={{ marginTop: 8 }}>
-          <strong>Active Graph:</strong> {graph.title} ({graph.analytics.nodeCount} entities,{' '}
-          {graph.analytics.edgeCount} relationships, {graph.analytics.clusterCount} clusters)
-        </div>
-        {health && (
-          <div style={{ marginTop: 8, color: '#6be0a4', fontSize: 13 }}>
-            Health: {health.status} · spaCy loaded: {String(health.spacyLoaded)}
-          </div>
-        )}
-      </section>
-    </main>
-  );
+  return screen === 'landing' ? <LandingExperience /> : <WorkspaceShell />;
 }
