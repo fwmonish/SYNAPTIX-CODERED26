@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Globe2,
   Network,
+  RotateCcw,
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ export function WorkspaceShell() {
   const setViewMode = useGraphStore((s) => s.setViewMode);
   const selectNode = useGraphStore((s) => s.selectNode);
   const setReducedMotion = useGraphStore((s) => s.setReducedMotion);
+  const startChoreography = useGraphStore((s) => s.startChoreography);
 
   const nodeLabelById = useMemo(
     () => new Map(graph.nodes.map((n) => [n.id, n.label])),
@@ -80,6 +82,16 @@ export function WorkspaceShell() {
 
           <button
             type="button"
+            className="icon-toggle-btn"
+            onClick={startChoreography}
+            title="Replay 6-stage Text-to-Universe choreography"
+          >
+            <RotateCcw size={13} />
+            Replay Synthesis
+          </button>
+
+          <button
+            type="button"
             className={`icon-toggle-btn ${reducedMotion ? 'active' : ''}`}
             onClick={() => setReducedMotion(!reducedMotion)}
             aria-pressed={reducedMotion}
@@ -93,11 +105,11 @@ export function WorkspaceShell() {
       <main className="workspace-body">
         <div className="stage-notice">
           <div>
-            <strong>Phase 2B Canonical Graph Active</strong> — Live data returned by{' '}
-            <span className="mono-metric">{graph.engine.mode}</span>. Interactive{' '}
-            {viewMode === 'galaxy' ? '3D Galaxy Mode (Phase 2E)' : '2D Network Mode (Phase 2D)'},
-            Transformation Choreography (Phase 2C), and Evidence Explorer (Phase 2F)
-            will mount directly onto this canonical store.
+            <strong>Canonical Graph Active</strong> — Live data returned by{' '}
+            <span className="mono-metric">{graph.engine.mode}</span>. Use{' '}
+            <strong>Replay Synthesis</strong> above to re-run the 6-stage choreography;
+            interactive {viewMode === 'galaxy' ? '3D Galaxy Mode (Phase 2E)' : '2D Network Mode (Phase 2D)'}{' '}
+            and Evidence Explorer (Phase 2F) mount directly onto this store next.
           </div>
           <span className="badge-unverified">
             <ShieldAlert size={12} />

@@ -225,7 +225,7 @@ export function IngestionWorkspace() {
           maxEntities,
           includeCooccurrence,
         });
-        loadGraph(graph, { runChoreography: false });
+        loadGraph(graph, { runChoreography: true });
         setScreen('workspace');
         return;
       }
@@ -241,7 +241,7 @@ export function IngestionWorkspace() {
             maxEntities,
             includeCooccurrence,
           });
-          loadGraph(graph, { runChoreography: false });
+          loadGraph(graph, { runChoreography: true });
           setScreen('workspace');
         } else {
           const graph = await ingestText({
@@ -251,7 +251,7 @@ export function IngestionWorkspace() {
             maxEntities,
             includeCooccurrence,
           });
-          loadGraph(graph, { runChoreography: false });
+          loadGraph(graph, { runChoreography: true });
           setScreen('workspace');
         }
         return;
@@ -260,11 +260,11 @@ export function IngestionWorkspace() {
       // Samples tab
       try {
         const graph = await fetchSampleGraph(selectedSampleId);
-        loadGraph(graph, { runChoreography: false });
+        loadGraph(graph, { runChoreography: true });
         setScreen('workspace');
       } catch (sampleErr) {
         if (!backendOnline && selectedSampleId === 'computing_pioneers') {
-          loadGraph(OFFLINE_SAMPLE_GRAPH, { runChoreography: false });
+          loadGraph(OFFLINE_SAMPLE_GRAPH, { runChoreography: true });
           setScreen('workspace');
         } else {
           throw sampleErr;
@@ -279,7 +279,7 @@ export function IngestionWorkspace() {
 
   function handleLoadOfflineFallback() {
     setError(null);
-    loadGraph(OFFLINE_SAMPLE_GRAPH, { runChoreography: false });
+    loadGraph(OFFLINE_SAMPLE_GRAPH, { runChoreography: true });
     setScreen('workspace');
   }
 

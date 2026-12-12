@@ -164,10 +164,10 @@ export const useGraphStore = create<GraphStoreState>((set) => ({
     })),
 
   startChoreography: () =>
-    set((state) => ({
-      choreographyActive: !state.reducedMotion,
+    set({
+      choreographyActive: true,
       choreographyStageIndex: 0,
-    })),
+    }),
 
   setChoreographyStageIndex: (choreographyStageIndex) =>
     set({ choreographyStageIndex }),

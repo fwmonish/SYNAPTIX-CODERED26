@@ -22,10 +22,10 @@ export function LandingExperience() {
     setLoading(true);
     try {
       const graph = await fetchSampleGraph('computing_pioneers');
-      loadGraph(graph, { runChoreography: false });
+      loadGraph(graph, { runChoreography: true });
       setScreen('workspace');
     } catch {
-      loadGraph(OFFLINE_SAMPLE_GRAPH, { runChoreography: false });
+      loadGraph(OFFLINE_SAMPLE_GRAPH, { runChoreography: true });
       setScreen('workspace');
     } finally {
       setLoading(false);

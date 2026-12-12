@@ -1,0 +1,475 @@
+.choreo-root {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 75% 50% at 50% 8%, rgba(56, 189, 248, 0.12), transparent 62%),
+    radial-gradient(ellipse 65% 45% at 82% 85%, rgba(167, 139, 250, 0.1), transparent 64%),
+    var(--bg-void);
+  color: var(--text-primary);
+  overflow-x: hidden;
+}
+
+.choreo-topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-hud);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(5, 8, 17, 0.86);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.choreo-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.choreo-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+}
+
+.choreo-doc-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.choreo-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.choreo-body {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px 28px 40px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Six-stage stepper */
+.choreo-stepper {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.choreo-step-btn {
+  position: relative;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: rgba(10, 15, 28, 0.68);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color var(--duration-fast), background var(--duration-fast);
+}
+
+.choreo-step-btn:hover {
+  border-color: var(--border-default);
+}
+
+.choreo-step-btn.completed {
+  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(52, 211, 153, 0.06);
+}
+
+.choreo-step-btn.active {
+  border-color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.12);
+  box-shadow: var(--shadow-glow-cyan);
+}
+
+.choreo-step-num {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.choreo-step-btn.active .choreo-step-num {
+  color: var(--accent-cyan);
+}
+
+.choreo-step-btn.completed .choreo-step-num {
+  color: var(--accent-emerald);
+}
+
+.choreo-step-name {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Main Stage Viewport */
+.choreo-stage-card {
+  position: relative;
+  border-radius: var(--radius-lg);
+  padding: 26px;
+  min-height: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow: hidden;
+}
+
+.choreo-stage-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.choreo-stage-heading {
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.choreo-stage-desc {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 6px 0 0;
+  max-width: 680px;
+  line-height: 1.55;
+}
+
+.choreo-timing-chip {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(5, 8, 17, 0.72);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* Stage 1: Document Scan */
+.scan-frame {
+  position: relative;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: rgba(5, 8, 17, 0.8);
+  padding: 20px 22px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 54px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(56, 189, 248, 0.16) 50%,
+    rgba(56, 189, 248, 0.32) 85%,
+    transparent
+  );
+  border-bottom: 1px solid rgba(56, 189, 248, 0.55);
+}
+
+.scan-sentence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scan-sentence {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 12px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(12, 18, 32, 0.45);
+}
+
+.scan-sentence-idx {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent-cyan);
+  padding-top: 2px;
+}
+
+/* Stage 2: Entity Discovery */
+.entity-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.highlighted-doc-box {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: rgba(5, 8, 17, 0.78);
+  padding: 18px 20px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  max-height: 310px;
+  overflow-y: auto;
+}
+
+.inline-entity-mark {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  border: 1px solid currentColor;
+}
+
+.discovered-entity-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 310px;
+  overflow-y: auto;
+  align-content: flex-start;
+}
+
+.discovered-entity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(5, 8, 17, 0.78);
+  font-size: 12.5px;
+}
+
+.discovered-entity-type {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Stage 3: Relationship Formation */
+.relation-legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.legend-line {
+  display: inline-block;
+  width: 24px;
+  height: 2px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+.legend-line.direct {
+  background: var(--accent-cyan);
+}
+
+.legend-line.cooc {
+  border-top: 2px dashed #64748b;
+  height: 0;
+}
+
+.relation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.relation-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: rgba(5, 8, 17, 0.76);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.relation-card.direct {
+  border-left: 3px solid var(--accent-cyan);
+}
+
+.relation-card.cooccurrence {
+  border-left: 3px dashed #64748b;
+}
+
+.relation-endpoints {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.relation-quote {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* Stage 4: Cluster Assembly */
+.cluster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.cluster-pod {
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: rgba(5, 8, 17, 0.76);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cluster-pod-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cluster-pod-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cluster-member-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cluster-member-tag {
+  font-size: 11.5px;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(12, 18, 32, 0.85);
+  color: var(--text-secondary);
+}
+
+/* Stage 5 & 6: Spatial Universe Constellation */
+.constellation-viewport {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.08), transparent 64%),
+    #04070f;
+  overflow: hidden;
+}
+
+.constellation-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 360px;
+}
+
+.reveal-stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.reveal-stat-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: rgba(5, 8, 17, 0.74);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.choreo-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.choreo-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 980px) {
+  .choreo-stepper {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .entity-stage-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .choreo-topbar,
+  .choreo-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .choreo-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .choreo-stage-card {
+    padding: 18px;
+  }
+}

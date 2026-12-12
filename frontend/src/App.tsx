@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { TransformationChoreography } from './components/choreography/TransformationChoreography';
 import { LandingExperience } from './components/landing/LandingExperience';
 import { WorkspaceShell } from './components/workspace/WorkspaceShell';
 import { fetchHealth } from './services/api';
@@ -6,6 +7,7 @@ import { useGraphStore } from './store/useGraphStore';
 
 export default function App() {
   const screen = useGraphStore((s) => s.screen);
+  const choreographyActive = useGraphStore((s) => s.choreographyActive);
   const reducedMotion = useGraphStore((s) => s.reducedMotion);
   const setHealth = useGraphStore((s) => s.setHealth);
 
@@ -31,5 +33,9 @@ export default function App() {
     };
   }, [setHealth]);
 
-  return screen === 'landing' ? <LandingExperience /> : <WorkspaceShell />;
+  if (screen === 'landing') {
+    return <LandingExperience />;
+  }
+
+  return choreographyActive ? <TransformationChoreography /> : <WorkspaceShell />;
 }
