@@ -1,0 +1,1 @@
+"""SYNAPTIX backend package."""
