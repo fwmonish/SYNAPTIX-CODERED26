@@ -309,6 +309,10 @@ app = FastAPI(
     openapi_url="/openapi.json" if ENABLE_DOCS else None,
 )
 
+# Register SecurityAndBodyLimitMiddleware inside CORSMiddleware so early 413/429
+# responses still receive valid CORS headers for allowed origins while rejecting
+# oversized/excess-concurrent bodies before multipart parsing or Pydantic validation.
+app.add_middleware(SecurityAndBodyLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_parse_cors_origins(),
@@ -316,9 +320,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Accept"],
 )
-# Register pure ASGI middleware outermost so early 413 responses also get security headers
-# and oversized multipart/chunked bodies are rejected before Starlette multipart parsing.
-app.add_middleware(SecurityAndBodyLimitMiddleware)
 
 
 async def _read_upload_bounded(file: UploadFile, max_bytes: int) -> bytes:

@@ -66,10 +66,29 @@ function extractApiError(err: unknown): string {
   return raw;
 }
 
+function isBackendUnavailableError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const msg = err.message;
+  // Never treat client validation or rate-limit responses as backend-offline
+  if (/^API (?:400|404|413|422|429):/.test(msg)) return false;
+  // Network-level fetch failure (backend unreachable / connection refused)
+  if (
+    err instanceof TypeError ||
+    /failed to fetch|networkerror|load failed|network request failed/i.test(msg)
+  ) {
+    return true;
+  }
+  // Reverse-proxy / gateway unavailable or Vite dev proxy 500 when :8000 is down
+  if (/^API (?:502|503|504):/.test(msg)) return true;
+  if (/^API 500:\s*(?:Internal Server Error)?$/i.test(msg)) return true;
+  return false;
+}
+
 export function IngestionWorkspace() {
   const backendOnline = useGraphStore((s) => s.backendOnline);
   const isLoading = useGraphStore((s) => s.isLoading);
   const error = useGraphStore((s) => s.error);
+  const setHealth = useGraphStore((s) => s.setHealth);
   const setLoading = useGraphStore((s) => s.setLoading);
   const setError = useGraphStore((s) => s.setError);
   const loadGraph = useGraphStore((s) => s.loadGraph);
@@ -271,6 +290,9 @@ export function IngestionWorkspace() {
         }
       }
     } catch (err) {
+      if (isBackendUnavailableError(err)) {
+        setHealth(null, false);
+      }
       setError(extractApiError(err));
     } finally {
       setLoading(false);

@@ -758,3 +758,63 @@ def test_concurrent_body_buffering_admission_rejection_and_recovery(
         assert limiter._active == 0
 
     asyncio.run(_run_asgi_scenarios())
+
+
+def test_cross_origin_early_413_and_429_include_cors_for_allowed_origins(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 1. Early 413 with allowed Origin receives CORS + security headers
+    oversized_json = b'{"title":"Big","text":"' + (b"a" * (260 * 1024)) + b'"}'
+    allowed_413 = client.post(
+        "/api/ingest",
+        content=oversized_json,
+        headers={
+            "Content-Type": "application/json",
+            "Origin": "http://localhost:5173",
+        },
+    )
+    assert allowed_413.status_code == 413
+    assert allowed_413.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    assert allowed_413.headers.get("access-control-allow-credentials") != "true"
+    assert allowed_413.headers.get("x-content-type-options") == "nosniff"
+    assert allowed_413.headers.get("x-frame-options") == "DENY"
+
+    # 2. Early 413 with disallowed Origin omits Access-Control-Allow-Origin
+    disallowed_413 = client.post(
+        "/api/ingest",
+        content=oversized_json,
+        headers={
+            "Content-Type": "application/json",
+            "Origin": "https://untrusted.example",
+        },
+    )
+    assert disallowed_413.status_code == 413
+    assert "access-control-allow-origin" not in disallowed_413.headers
+    assert disallowed_413.headers.get("x-frame-options") == "DENY"
+
+    # 3. Early 429 from body_buffering_limiter saturation includes CORS for allowed Origin
+    saturated_limiter = main_module._BodyBufferingLimiter(max_concurrent=1)
+    assert saturated_limiter.try_acquire() is True
+    monkeypatch.setattr(main_module, "body_buffering_limiter", saturated_limiter)
+
+    allowed_429 = client.post(
+        "/api/ingest",
+        json={"title": "Busy", "text": "Alan Turing worked at Cambridge."},
+        headers={"Origin": "http://localhost:5173"},
+    )
+    assert allowed_429.status_code == 429
+    assert allowed_429.headers.get("retry-after") == "2"
+    assert allowed_429.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    assert allowed_429.headers.get("x-content-type-options") == "nosniff"
+    assert allowed_429.headers.get("x-frame-options") == "DENY"
+
+    # 4. Early 429 with disallowed Origin omits Access-Control-Allow-Origin
+    disallowed_429 = client.post(
+        "/api/ingest",
+        json={"title": "Busy", "text": "Alan Turing worked at Cambridge."},
+        headers={"Origin": "https://untrusted.example"},
+    )
+    assert disallowed_429.status_code == 429
+    assert "access-control-allow-origin" not in disallowed_429.headers
+
+    saturated_limiter.release()
