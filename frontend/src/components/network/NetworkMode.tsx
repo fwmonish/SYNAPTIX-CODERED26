@@ -1,11 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-  Crosshair,
   Gauge,
   Maximize2,
   RotateCcw,
   Search,
-  ShieldAlert,
   SlidersHorizontal,
   X,
   ZoomIn,
@@ -17,20 +15,13 @@ import {
   getClusterColor,
   getEntityColor,
 } from '../../theme/graphPalette';
-import {
-  getConnectedEdges,
-  getEdgeById,
-  getNodeById,
-  selectFilteredGraph,
-} from '../../utils/graphSelectors';
+import { selectFilteredGraph } from '../../utils/graphSelectors';
 import { NetworkCanvas, type NetworkCanvasHandle } from './NetworkCanvas';
 import './NetworkMode.css';
 
 export function NetworkMode() {
   const graph = useGraphStore((s) => s.graph);
   const filters = useGraphStore((s) => s.filters);
-  const selectedNodeId = useGraphStore((s) => s.selectedNodeId);
-  const selectedEdgeId = useGraphStore((s) => s.selectedEdgeId);
   const lowQuality = useGraphStore((s) => s.lowQuality);
 
   const setSearchQuery = useGraphStore((s) => s.setSearchQuery);
@@ -40,9 +31,6 @@ export function NetworkMode() {
   const setFocusedCluster = useGraphStore((s) => s.setFocusedCluster);
   const resetFilters = useGraphStore((s) => s.resetFilters);
   const setLowQuality = useGraphStore((s) => s.setLowQuality);
-  const selectNode = useGraphStore((s) => s.selectNode);
-  const selectEdge = useGraphStore((s) => s.selectEdge);
-  const clearSelection = useGraphStore((s) => s.clearSelection);
 
   const canvasRef = useRef<NetworkCanvasHandle | null>(null);
   const [filtersExpanded, setFiltersExpanded] = useState(true);
@@ -50,26 +38,6 @@ export function NetworkMode() {
   const filtered = useMemo(
     () => selectFilteredGraph(graph, filters),
     [graph, filters],
-  );
-
-  const nodeLabelById = useMemo(
-    () => new Map(graph.nodes.map((n) => [n.id, n.label])),
-    [graph.nodes],
-  );
-
-  const selectedNode = useMemo(
-    () => getNodeById(graph, selectedNodeId),
-    [graph, selectedNodeId],
-  );
-
-  const selectedEdge = useMemo(
-    () => getEdgeById(graph, selectedEdgeId),
-    [graph, selectedEdgeId],
-  );
-
-  const selectedNodeEdges = useMemo(
-    () => (selectedNode ? getConnectedEdges(graph, selectedNode.id) : []),
-    [graph, selectedNode],
   );
 
   const searchResultNodes = useMemo(() => {
@@ -270,196 +238,6 @@ export function NetworkMode() {
           )}
         </div>
       </aside>
-
-      {/* Right Floating Entity / Relationship Inspector */}
-      {(selectedNode || selectedEdge) && (
-        <aside className="network-inspector glass-panel-strong" aria-label="Selection details">
-          {selectedNode && (
-            <>
-              <div className="inspector-head">
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span
-                      className="entity-dot"
-                      style={{ background: getEntityColor(selectedNode.type) }}
-                    />
-                    <h3 className="inspector-title">{selectedNode.label}</h3>
-                  </div>
-                  <div className="mono-metric" style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-                    {selectedNode.type} · {selectedNode.clusterId} · ×{selectedNode.mentionCount} mentions
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: 4 }}>
-                  <button
-                    type="button"
-                    className="canvas-ctrl-btn"
-                    title="Focus neighborhood"
-                    aria-label="Focus neighborhood"
-                    onClick={() => canvasRef.current?.focusNode(selectedNode.id)}
-                  >
-                    <Crosshair size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="canvas-ctrl-btn"
-                    title="Close inspector"
-                    aria-label="Close inspector"
-                    onClick={clearSelection}
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              </div>
-
-              {selectedNode.aliases.length > 0 && (
-                <div className="meta-strip">
-                  <span>
-                    Aliases: <strong>{selectedNode.aliases.join(', ')}</strong>
-                  </span>
-                </div>
-              )}
-
-              <div className="inspector-metrics">
-                <div className="inspector-metric-box">
-                  <span className="metric-label">Degree</span>
-                  <span className="mono-metric" style={{ fontSize: 15, fontWeight: 600 }}>
-                    {selectedNode.metrics.degree}
-                  </span>
-                </div>
-                <div className="inspector-metric-box">
-                  <span className="metric-label">PageRank</span>
-                  <span className="mono-metric" style={{ fontSize: 15, fontWeight: 600 }}>
-                    {selectedNode.metrics.pageRank.toFixed(3)}
-                  </span>
-                </div>
-                <div className="inspector-metric-box">
-                  <span className="metric-label">Betweenness</span>
-                  <span className="mono-metric" style={{ fontSize: 15, fontWeight: 600 }}>
-                    {selectedNode.metrics.betweenness.toFixed(3)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="hud-section-head">
-                <span>Connected Relationships ({selectedNodeEdges.length})</span>
-                <span className="badge-unverified" style={{ fontSize: 10 }}>
-                  Unverified
-                </span>
-              </div>
-
-              <div className="inspector-edge-list">
-                {selectedNodeEdges.map((edge) => {
-                  const otherId =
-                    edge.source === selectedNode.id ? edge.target : edge.source;
-                  return (
-                    <button
-                      key={edge.id}
-                      type="button"
-                      className="inspector-edge-item"
-                      onClick={() => selectEdge(edge.id, true)}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, width: '100%' }}>
-                        <strong style={{ fontSize: 12.5 }}>
-                          {edge.directed ? (edge.source === selectedNode.id ? '→ ' : '← ') : '↔ '}
-                          {nodeLabelById.get(otherId) ?? otherId}
-                        </strong>
-                        <span
-                          className={`edge-predicate ${
-                            edge.category === 'cooccurrence' ? 'cooc' : ''
-                          }`}
-                          style={{ fontSize: 10.5 }}
-                        >
-                          {edge.relation}
-                        </span>
-                      </div>
-                      {edge.evidence[0] && (
-                        <p className="relation-quote">“{edge.evidence[0].quote}”</p>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          {selectedEdge && (
-            <>
-              <div className="inspector-head">
-                <div>
-                  <h3 className="inspector-title" style={{ fontSize: 14.5 }}>
-                    {nodeLabelById.get(selectedEdge.source) ?? selectedEdge.source}{' '}
-                    {selectedEdge.directed ? '→' : '↔'}{' '}
-                    {nodeLabelById.get(selectedEdge.target) ?? selectedEdge.target}
-                  </h3>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
-                    <span
-                      className={`edge-predicate ${
-                        selectedEdge.category === 'cooccurrence' ? 'cooc' : ''
-                      }`}
-                    >
-                      {selectedEdge.relation}
-                    </span>
-                    <span className="badge-unverified">
-                      <ShieldAlert size={11} />
-                      Unverified · {Math.round(selectedEdge.confidence * 100)}%
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="canvas-ctrl-btn"
-                  aria-label="Close inspector"
-                  onClick={clearSelection}
-                >
-                  <X size={14} />
-                </button>
-              </div>
-
-              <div className="meta-strip">
-                <span>
-                  Method: <strong>{selectedEdge.extractionMethod}</strong>
-                </span>
-                <span>
-                  Category: <strong>{selectedEdge.category}</strong>
-                </span>
-              </div>
-
-              <div className="hud-section-head">
-                <span>Source Evidence ({selectedEdge.evidence.length})</span>
-              </div>
-
-              <div className="inspector-edge-list">
-                {selectedEdge.evidence.map((ev, idx) => (
-                  <div key={`${ev.sentenceId}-${idx}`} className="edge-row">
-                    <p className="edge-quote">“{ev.quote}”</p>
-                    <span className="mono-metric" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
-                      {ev.sentenceId} · chars {ev.startChar}–{ev.endChar} · {Math.round(ev.confidence * 100)}%
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  type="button"
-                  className="icon-toggle-btn"
-                  onClick={() => selectNode(selectedEdge.source, true)}
-                >
-                  Inspect Source
-                </button>
-                <button
-                  type="button"
-                  className="icon-toggle-btn"
-                  onClick={() => selectNode(selectedEdge.target, true)}
-                >
-                  Inspect Target
-                </button>
-              </div>
-            </>
-          )}
-        </aside>
-      )}
 
       {/* Bottom-Left Compact Legend & Visible Counts */}
       <div className="network-hud-bottom-left glass-panel">

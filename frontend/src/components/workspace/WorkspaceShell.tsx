@@ -1,11 +1,13 @@
 import {
   ArrowLeft,
+  BookOpen,
   Globe2,
   Network,
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
 import { useGraphStore } from '../../store/useGraphStore';
+import { EvidenceExplorer } from '../evidence/EvidenceExplorer';
 import { GalaxyMode } from '../galaxy/GalaxyMode';
 import { NetworkMode } from '../network/NetworkMode';
 import './WorkspaceShell.css';
@@ -14,9 +16,12 @@ export function WorkspaceShell() {
   const graph = useGraphStore((s) => s.graph);
   const viewMode = useGraphStore((s) => s.viewMode);
   const reducedMotion = useGraphStore((s) => s.reducedMotion);
+  const evidenceOpen = useGraphStore((s) => s.evidenceOpen);
+  const activePath = useGraphStore((s) => s.activePath);
   const setScreen = useGraphStore((s) => s.setScreen);
   const setViewMode = useGraphStore((s) => s.setViewMode);
   const setReducedMotion = useGraphStore((s) => s.setReducedMotion);
+  const setEvidenceOpen = useGraphStore((s) => s.setEvidenceOpen);
   const startChoreography = useGraphStore((s) => s.startChoreography);
 
   return (
@@ -63,6 +68,23 @@ export function WorkspaceShell() {
 
           <button
             type="button"
+            className={`icon-toggle-btn ${evidenceOpen ? 'active' : ''}`}
+            onClick={() => setEvidenceOpen(!evidenceOpen)}
+            aria-pressed={evidenceOpen}
+            title="Open Evidence Explorer, Source Text, and Shortest Path"
+          >
+            <BookOpen size={13} />
+            Evidence &amp; Path
+            {activePath?.found && (
+              <span
+                className="entity-dot"
+                style={{ background: 'var(--accent-amber)', width: 6, height: 6 }}
+              />
+            )}
+          </button>
+
+          <button
+            type="button"
             className="icon-toggle-btn"
             onClick={startChoreography}
             title="Replay 6-stage Text-to-Universe choreography"
@@ -84,6 +106,7 @@ export function WorkspaceShell() {
       </header>
 
       {viewMode === 'galaxy' ? <GalaxyMode /> : <NetworkMode />}
+      <EvidenceExplorer />
     </div>
   );
 }
