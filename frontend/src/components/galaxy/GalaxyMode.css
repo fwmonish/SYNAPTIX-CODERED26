@@ -1,0 +1,85 @@
+.galaxy-stage {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 63px);
+  min-height: 540px;
+  overflow: hidden;
+  background: #04070f;
+}
+
+.galaxy-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.galaxy-node-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 179, 224, 0.25);
+  background: rgba(5, 8, 17, 0.84);
+  color: #dbe8fb;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+
+.galaxy-node-label.selected {
+  border-color: var(--accent-cyan);
+  background: rgba(8, 22, 42, 0.94);
+  color: #ffffff;
+}
+
+.galaxy-node-label.hovered {
+  border-color: rgba(237, 244, 255, 0.55);
+  color: #ffffff;
+}
+
+.galaxy-hover-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 66px;
+  transform: translateX(-50%);
+  z-index: var(--z-hud);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
+  pointer-events: none;
+}
+
+.webgl-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  padding: 28px;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 45%, rgba(56, 189, 248, 0.1), transparent 65%),
+    #04070f;
+}
+
+.webgl-fallback h3 {
+  font-size: 20px;
+  color: var(--text-primary);
+}
+
+.webgl-fallback p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  max-width: 460px;
+  margin: 0;
+  line-height: 1.55;
+}
