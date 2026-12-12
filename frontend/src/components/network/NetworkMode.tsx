@@ -98,7 +98,7 @@ export function NetworkMode() {
             </button>
           </div>
 
-          {searchResultNodes.length > 0 && (
+          {searchResultNodes.length > 0 ? (
             <div className="search-results-list" role="listbox" aria-label="Search matches">
               {searchResultNodes.map((node) => (
                 <button
@@ -120,6 +120,12 @@ export function NetworkMode() {
                 </button>
               ))}
             </div>
+          ) : (
+            filters.searchQuery.trim().length > 0 && (
+              <div className="search-no-matches" role="status">
+                No entities matching “{filters.searchQuery.trim()}”
+              </div>
+            )
           )}
 
           {filtersExpanded && (

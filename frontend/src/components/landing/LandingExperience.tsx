@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArrowDownRight, Compass, Sparkles } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, Compass, Sparkles } from 'lucide-react';
 import { OFFLINE_SAMPLE_GRAPH } from '../../data/sampleGraph';
 import { fetchSampleGraph } from '../../services/api';
 import { useGraphStore } from '../../store/useGraphStore';
@@ -9,6 +9,8 @@ import './LandingExperience.css';
 export function LandingExperience() {
   const health = useGraphStore((s) => s.health);
   const backendOnline = useGraphStore((s) => s.backendOnline);
+  const hasVisitedWorkspace = useGraphStore((s) => s.hasVisitedWorkspace);
+  const activeGraphTitle = useGraphStore((s) => s.graph.title);
   const isLoading = useGraphStore((s) => s.isLoading);
   const reducedMotion = useGraphStore((s) => s.reducedMotion);
   const setReducedMotion = useGraphStore((s) => s.setReducedMotion);
@@ -52,6 +54,18 @@ export function LandingExperience() {
         </div>
 
         <div className="nav-actions">
+          {hasVisitedWorkspace && (
+            <button
+              type="button"
+              className="icon-toggle-btn active"
+              onClick={() => setScreen('workspace')}
+              title={`Return to "${activeGraphTitle}"`}
+            >
+              <span>Return to Active Graph</span>
+              <ArrowRight size={13} />
+            </button>
+          )}
+
           <div className="status-pill" title="Backend NLP & Graph Engine Status">
             <span
               className={`status-dot ${backendOnline ? 'online' : 'offline'}`}

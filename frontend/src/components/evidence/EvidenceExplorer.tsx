@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   ArrowDownUp,
@@ -61,13 +62,10 @@ export function EvidenceExplorer() {
     [graph, selectedEdgeId],
   );
 
-  // Reset sub-indices when selection changes
+  // Reset sub-indices when selection changes, preserving the user's active drawer tab
   useEffect(() => {
     setActiveMentionIdx(0);
     setActiveEvidenceIdx(0);
-    if (selectedNodeId || selectedEdgeId) {
-      setActiveTab('inspector');
-    }
   }, [selectedNodeId, selectedEdgeId]);
 
   const nodeById = useMemo(
@@ -238,13 +236,29 @@ export function EvidenceExplorer() {
     }
   }
 
-  if (!evidenceOpen) return null;
+  const drawerMotion = reducedMotion
+    ? {
+        initial: { x: 0, opacity: 1 },
+        animate: { x: 0, opacity: 1 },
+        exit: { x: 0, opacity: 0 },
+        transition: { duration: 0 },
+      }
+    : {
+        initial: { x: '100%', opacity: 0.8 },
+        animate: { x: 0, opacity: 1 },
+        exit: { x: '100%', opacity: 0.7 },
+        transition: { duration: 0.26, ease: [0.22, 1, 0.36, 1] as const },
+      };
 
   return (
-    <aside
-      className="evidence-drawer"
-      aria-label="Evidence Explorer and Shortest Path Panel"
-    >
+    <AnimatePresence>
+      {evidenceOpen && (
+        <motion.aside
+          key="evidence-drawer"
+          className="evidence-drawer"
+          aria-label="Evidence Explorer and Shortest Path Panel"
+          {...drawerMotion}
+        >
       <header className="evidence-drawer-header">
         <div className="evidence-tabs" role="tablist" aria-label="Evidence explorer views">
           <button
@@ -974,6 +988,8 @@ export function EvidenceExplorer() {
           </div>
         )}
       </div>
-    </aside>
+        </motion.aside>
+      )}
+    </AnimatePresence>
   );
 }

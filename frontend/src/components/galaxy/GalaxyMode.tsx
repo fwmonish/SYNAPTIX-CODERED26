@@ -253,7 +253,7 @@ export function GalaxyMode() {
             </button>
           </div>
 
-          {searchResultNodes.length > 0 && (
+          {searchResultNodes.length > 0 ? (
             <div className="search-results-list" role="listbox" aria-label="3D search matches">
               {searchResultNodes.map((node) => (
                 <button
@@ -278,6 +278,12 @@ export function GalaxyMode() {
                 </button>
               ))}
             </div>
+          ) : (
+            filters.searchQuery.trim().length > 0 && (
+              <div className="search-no-matches" role="status">
+                No entities matching “{filters.searchQuery.trim()}”
+              </div>
+            )
           )}
 
           {filtersExpanded && (
@@ -422,7 +428,7 @@ export function GalaxyMode() {
         </div>
       )}
 
-      {/* Bottom-Left Compact 3D Legend */}
+      {/* Bottom-Left Compact 3D Legend & Navigation Hint */}
       <div className="network-hud-bottom-left glass-panel">
         <span className="mono-metric">
           <strong>{layout.nodes.length}</strong>/{graph.nodes.length} nodes ·{' '}
@@ -436,6 +442,9 @@ export function GalaxyMode() {
         <span>
           <span className="legend-line cooc" />
           Co-occur
+        </span>
+        <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>
+          Drag to orbit · Scroll to zoom
         </span>
       </div>
 

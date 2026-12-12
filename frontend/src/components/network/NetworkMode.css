@@ -253,6 +253,22 @@
   gap: 6px;
   padding: 6px;
   border-radius: var(--radius-md);
+  transition: right var(--duration-base) var(--ease-cinematic);
+}
+
+@media (min-width: 641px) {
+  .workspace-viewport.evidence-open .network-hud-bottom-right {
+    right: 436px;
+  }
+}
+
+.search-no-matches {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-subtle);
+  background: rgba(5, 8, 17, 0.52);
 }
 
 .canvas-ctrl-btn {

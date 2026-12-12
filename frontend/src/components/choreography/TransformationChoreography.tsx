@@ -160,7 +160,11 @@ export function TransformationChoreography() {
       <header className="choreo-topbar">
         <div className="choreo-title-group">
           <span className="choreo-eyebrow">
-            Text-to-Universe Synthesis · Post-Response Replay ({graph.engine.mode})
+            Text-to-Universe Synthesis · Post-Response Replay (
+            {graph.engine.mode === 'backend_spacy'
+              ? 'Live NLP Engine'
+              : 'Offline Fallback'}
+            )
           </span>
           <span className="choreo-doc-title">{graph.title}</span>
         </div>

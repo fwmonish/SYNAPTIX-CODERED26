@@ -25,6 +25,15 @@ const MAX_TEXT_CHARS = 50_000;
 const MAX_PDF_BYTES = 15 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = ['.txt', '.md', '.pdf'] as const;
 
+const EXAMPLE_PASSAGE = {
+  title: 'AI Hardware & Research Ecosystem',
+  text:
+    'NVIDIA designed Blackwell GPUs in California for artificial intelligence systems. ' +
+    'TSMC manufactures advanced semiconductors for NVIDIA and Apple in Taiwan. ' +
+    'OpenAI partnered with Microsoft to deploy neural networks across global cloud regions. ' +
+    'Stanford University and MIT published foundational research in computer science and machine learning.',
+};
+
 interface UploadedDocState {
   file: File;
   kind: 'text' | 'pdf';
@@ -318,7 +327,7 @@ export function IngestionWorkspace() {
             Submit text, upload a document, or launch a curated intelligence corpus.
           </p>
         </div>
-        <span className="format-chip">schema v1.0.0</span>
+        <span className="format-chip">Local NLP · Verifiable</span>
       </div>
 
       {/* Mode Switcher */}
@@ -385,7 +394,21 @@ export function IngestionWorkspace() {
 
           <div className="field-group">
             <label className="field-label" htmlFor="ingest-text-area">
-              <span>Source Text</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                <span>Source Text</span>
+                <button
+                  type="button"
+                  className="icon-toggle-btn"
+                  style={{ padding: '2px 8px', fontSize: 11 }}
+                  onClick={() => {
+                    setError(null);
+                    setTitle(EXAMPLE_PASSAGE.title);
+                    setPastedText(EXAMPLE_PASSAGE.text);
+                  }}
+                >
+                  Insert example
+                </button>
+              </span>
               <span
                 className="mono-metric"
                 style={{

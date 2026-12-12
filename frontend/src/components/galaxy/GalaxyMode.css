@@ -42,6 +42,24 @@
   color: #ffffff;
 }
 
+.galaxy-cluster-caption {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 179, 224, 0.25);
+  background: rgba(4, 7, 15, 0.72);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.72;
+}
+
+.galaxy-cluster-caption.focused {
+  opacity: 0.96;
+  background: rgba(6, 12, 26, 0.88);
+}
+
 .galaxy-hover-pill {
   position: absolute;
   left: 50%;
@@ -55,6 +73,13 @@
   border-radius: var(--radius-pill);
   font-size: 12.5px;
   pointer-events: none;
+  transition: left var(--duration-base) var(--ease-cinematic);
+}
+
+@media (min-width: 641px) {
+  .workspace-viewport.evidence-open .galaxy-hover-pill {
+    left: calc(50% - 210px);
+  }
 }
 
 .webgl-fallback {

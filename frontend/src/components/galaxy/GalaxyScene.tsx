@@ -67,6 +67,69 @@ function DistantStarfield({ lowQuality }: { lowQuality: boolean }) {
 }
 
 /**
+ * Single-draw-call InstancedMesh luminous pulse beads traveling along active shortest-path hops.
+ * Disabled automatically under reduced-motion or low-quality modes.
+ */
+function PathPulseBeads({
+  pathEdges,
+  disabled,
+}: {
+  pathEdges: Array<{
+    sourcePos: [number, number, number];
+    targetPos: [number, number, number];
+  }>;
+  disabled: boolean;
+}) {
+  const meshRef = useRef<THREE.InstancedMesh | null>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const { geometry, material } = useMemo(() => {
+    const geo = new THREE.SphereGeometry(0.24, 10, 10);
+    const mat = new THREE.MeshBasicMaterial({
+      color: '#fef08a',
+      transparent: true,
+      opacity: 0.95,
+    });
+    return { geometry: geo, material: mat };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
+  useFrame(({ clock }) => {
+    const mesh = meshRef.current;
+    if (!mesh || disabled || pathEdges.length === 0) return;
+    const phase = (clock.getElapsedTime() * 0.55) % 1;
+    for (let i = 0; i < pathEdges.length; i++) {
+      const { sourcePos, targetPos } = pathEdges[i];
+      const t = (phase + i * 0.17) % 1;
+      dummy.position.set(
+        sourcePos[0] + (targetPos[0] - sourcePos[0]) * t,
+        sourcePos[1] + (targetPos[1] - sourcePos[1]) * t,
+        sourcePos[2] + (targetPos[2] - sourcePos[2]) * t,
+      );
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+
+  if (disabled || pathEdges.length === 0) return null;
+  return (
+    <instancedMesh
+      ref={meshRef}
+      args={[geometry, material, pathEdges.length]}
+      raycast={() => null}
+      frustumCulled={false}
+    />
+  );
+}
+
+/**
  * Smooth camera choreography rig powered by Drei OrbitControls + useFrame lerp.
  * Automatically yields immediately if the user orbits/pans/zooms manually.
  */
@@ -483,6 +546,14 @@ export function GalaxyScene({
     [layout.edges],
   );
 
+  const activePathEdgeSegments = useMemo(() => {
+    if (!activePath?.found || activePath.edgeIds.length === 0) return [];
+    const edgeSet = new Set(activePath.edgeIds);
+    return layout.edges
+      .filter((e) => edgeSet.has(e.id))
+      .map((e) => ({ sourcePos: e.sourcePos, targetPos: e.targetPos }));
+  }, [activePath, layout.edges]);
+
   useEffect(() => {
     const arrows = arrowMeshRef.current;
     if (!arrows || directedEdges.length === 0 || lowQuality) return;
@@ -628,10 +699,14 @@ export function GalaxyScene({
         reducedMotion={reducedMotion}
       />
 
-      {/* Subtle Constellation Rings for Actual Clusters */}
+      {/* Subtle Constellation Rings & Captions for Actual Clusters */}
       {!lowQuality &&
         layout.clusters.map((cluster) => {
           const isFocused = focusedClusterId === cluster.id;
+          const showCaption =
+            !selectedNodeId &&
+            layout.clusters.length <= 10 &&
+            (focusedClusterId === null || isFocused);
           return (
             <group key={cluster.id} position={cluster.center}>
               <mesh
@@ -651,9 +726,30 @@ export function GalaxyScene({
                   depthWrite={false}
                 />
               </mesh>
+              {showCaption && (
+                <Html
+                  position={[0, cluster.radius + 0.75, 0]}
+                  center
+                  distanceFactor={34}
+                  style={{ pointerEvents: 'none' }}
+                >
+                  <div
+                    className={`galaxy-cluster-caption ${isFocused ? 'focused' : ''}`}
+                    style={{ borderColor: `${cluster.color}44`, color: cluster.color }}
+                  >
+                    {cluster.label}
+                  </div>
+                </Html>
+              )}
             </group>
           );
         })}
+
+      {/* Animated Shortest-Path Pulse Beads (disabled under reducedMotion / lowQuality) */}
+      <PathPulseBeads
+        pathEdges={activePathEdgeSegments}
+        disabled={reducedMotion || lowQuality}
+      />
 
       {/* Batched Relationships (Direct + Co-occurrence) */}
       <lineSegments

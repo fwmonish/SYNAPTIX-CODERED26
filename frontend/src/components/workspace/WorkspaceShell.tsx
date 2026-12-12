@@ -63,8 +63,11 @@ export function WorkspaceShell() {
           <div className="workspace-title-block">
             <span className="workspace-title">{graph.title}</span>
             <span className="workspace-meta">
-              {graph.engine.mode} · {graph.analytics.nodeCount} entities ·{' '}
-              {graph.analytics.edgeCount} edges · {graph.analytics.clusterCount} clusters
+              {graph.engine.mode === 'backend_spacy'
+                ? 'Live NLP Engine'
+                : 'Offline Fallback'}{' '}
+              · {graph.analytics.nodeCount} entities · {graph.analytics.edgeCount}{' '}
+              edges · {graph.analytics.clusterCount} clusters
             </span>
           </div>
         </div>
@@ -134,7 +137,7 @@ export function WorkspaceShell() {
         </div>
       </header>
 
-      <div className="workspace-viewport">
+      <div className={`workspace-viewport ${evidenceOpen ? 'evidence-open' : ''}`}>
         <ErrorBoundary
           key={viewMode}
           fallbackTitle={

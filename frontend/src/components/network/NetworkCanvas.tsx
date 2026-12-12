@@ -710,12 +710,18 @@ export const NetworkCanvas = forwardRef<NetworkCanvasHandle>(
           ctx.restore();
         }
 
-        // 4. Crisp Typography Labels (clutter-controlled by zoom level & importance)
+        // 4. Crisp Typography Labels with screen-space collision avoidance
         const showAllLabels = nodes.length <= 26 || t.k >= 1.25;
         const fontSize = Math.max(9.5, Math.min(13, 11.5 / Math.pow(t.k, 0.35)));
         ctx.font = `500 ${fontSize}px Inter, system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
+
+        const labelCandidates: Array<{
+          node: SimNode;
+          priority: number;
+          isEmphasized: boolean;
+        }> = [];
 
         for (let i = 0; i < nodes.length; i++) {
           const n = nodes[i];
@@ -723,12 +729,14 @@ export const NetworkCanvas = forwardRef<NetworkCanvasHandle>(
           const isHovered = n.id === hoveredNodeId;
           const isSearchHit = hasSearch && searchMatches.has(n.id);
           const isNeighbor = neighborSet.has(n.id);
+          const isPathNode = activePathNodeSet?.has(n.id) ?? false;
           const isHub = hubIds.has(n.id);
 
           const shouldShow =
             isSelected ||
             isHovered ||
             isSearchHit ||
+            isPathNode ||
             (selectedNodeId && isNeighbor) ||
             isHub ||
             (showAllLabels && !isLowQ);
@@ -736,16 +744,68 @@ export const NetworkCanvas = forwardRef<NetworkCanvasHandle>(
           if (!shouldShow) continue;
 
           const dimmed =
-            hasFocusDimming && !isSelected && !isHovered && !isNeighbor && !isSearchHit;
+            hasFocusDimming &&
+            !isSelected &&
+            !isHovered &&
+            !isNeighbor &&
+            !isSearchHit &&
+            !isPathNode;
           if (dimmed) continue;
 
+          const priority =
+            isSelected || isHovered
+              ? 4
+              : isPathNode || isSearchHit
+                ? 3
+                : isNeighbor || isHub
+                  ? 2
+                  : 1;
+
+          labelCandidates.push({
+            node: n,
+            priority,
+            isEmphasized: isSelected || isHovered,
+          });
+        }
+
+        labelCandidates.sort(
+          (a, b) =>
+            b.priority - a.priority ||
+            b.node.node.metrics.pageRank - a.node.node.metrics.pageRank,
+        );
+
+        const placedBoxes: Array<[number, number, number, number]> = [];
+        const padX = 5 / t.k;
+        const padY = 2 / t.k;
+        const screenPad = 4;
+
+        for (let i = 0; i < labelCandidates.length; i++) {
+          const { node: n, priority, isEmphasized } = labelCandidates[i];
           const labelY = n.y + n.radius + 4 / t.k;
           const textWidth = ctx.measureText(n.node.label).width;
-          const padX = 5 / t.k;
-          const padY = 2 / t.k;
+
+          const sx1 = (n.x - textWidth / 2 - padX) * t.k + t.x - screenPad;
+          const sy1 = (labelY - padY) * t.k + t.y - screenPad;
+          const sx2 = (n.x + textWidth / 2 + padX) * t.k + t.x + screenPad;
+          const sy2 = (labelY + fontSize + padY) * t.k + t.y + screenPad;
+
+          // Always render selected/hovered labels; cull overlapping lower-priority labels
+          if (priority < 4) {
+            let collides = false;
+            for (let j = 0; j < placedBoxes.length; j++) {
+              const [bx1, by1, bx2, by2] = placedBoxes[j];
+              if (sx1 < bx2 && sx2 > bx1 && sy1 < by2 && sy2 > by1) {
+                collides = true;
+                break;
+              }
+            }
+            if (collides) continue;
+          }
+
+          placedBoxes.push([sx1, sy1, sx2, sy2]);
 
           if (!isLowQ) {
-            ctx.fillStyle = 'rgba(5, 8, 17, 0.78)';
+            ctx.fillStyle = 'rgba(5, 8, 17, 0.8)';
             ctx.fillRect(
               n.x - textWidth / 2 - padX,
               labelY - padY,
@@ -754,8 +814,43 @@ export const NetworkCanvas = forwardRef<NetworkCanvasHandle>(
             );
           }
 
-          ctx.fillStyle = isSelected || isHovered ? '#ffffff' : '#dbe8fb';
+          ctx.fillStyle = isEmphasized ? '#ffffff' : '#dbe8fb';
           ctx.fillText(n.node.label, n.x, labelY);
+        }
+
+        // 5. Selected Relationship Predicate Pill at Edge Midpoint
+        if (selectedEdgeId) {
+          const activeLink = links.find((l) => l.id === selectedEdgeId);
+          if (activeLink) {
+            const mx = (activeLink.source.x + activeLink.target.x) / 2;
+            const my = (activeLink.source.y + activeLink.target.y) / 2;
+            const predFont = Math.max(9.5, Math.min(12, 11 / Math.pow(t.k, 0.35)));
+            ctx.font = `500 ${predFont}px "JetBrains Mono", ui-monospace, monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const predText = activeLink.edge.relation;
+            const pw = ctx.measureText(predText).width;
+            const pPadX = 7 / t.k;
+            const pPadY = 4 / t.k;
+
+            ctx.fillStyle = 'rgba(8, 16, 32, 0.92)';
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+            ctx.lineWidth = 1.1 / t.k;
+            ctx.fillRect(
+              mx - pw / 2 - pPadX,
+              my - predFont / 2 - pPadY,
+              pw + pPadX * 2,
+              predFont + pPadY * 2,
+            );
+            ctx.strokeRect(
+              mx - pw / 2 - pPadX,
+              my - predFont / 2 - pPadY,
+              pw + pPadX * 2,
+              predFont + pPadY * 2,
+            );
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillText(predText, mx, my);
+          }
         }
 
         ctx.restore();

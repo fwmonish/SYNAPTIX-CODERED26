@@ -30,6 +30,7 @@ export interface GraphStoreState {
   /* Navigation & Visualization Mode */
   screen: AppScreen;
   viewMode: ViewMode;
+  hasVisitedWorkspace: boolean;
 
   /* Transformation Choreography (6 truthful post-response stages) */
   choreographyActive: boolean;
@@ -115,6 +116,7 @@ export const useGraphStore = create<GraphStoreState>((set) => ({
 
   screen: 'landing',
   viewMode: 'network',
+  hasVisitedWorkspace: false,
 
   choreographyActive: false,
   choreographyStageIndex: 0,
@@ -139,12 +141,18 @@ export const useGraphStore = create<GraphStoreState>((set) => ({
   setHealth: (health, online) => set({ health, backendOnline: online }),
   setLoading: (isLoading) => set({ isLoading }),
   setError: (error) => set({ error }),
-  setScreen: (screen) => set({ screen }),
+  setScreen: (screen) =>
+    set((state) => ({
+      screen,
+      hasVisitedWorkspace:
+        state.hasVisitedWorkspace || screen === 'workspace',
+    })),
   setViewMode: (viewMode) => set({ viewMode }),
 
   loadGraph: (graph, options) =>
     set((state) => ({
       graph,
+      hasVisitedWorkspace: true,
       error: null,
       selectedNodeId: null,
       selectedEdgeId: null,
