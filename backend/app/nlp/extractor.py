@@ -25,6 +25,7 @@ from app.schemas import (
 )
 
 SPACY_MODEL_NAME = "en_core_web_sm"
+MAX_COOCCURRENCE_ENTITIES_PER_SENTENCE = 25
 
 LEADING_ARTICLE_RE = re.compile(r"^(?:the|a|an)\s+", re.IGNORECASE)
 TRAILING_POSSESSIVE_RE = re.compile(r"(?:'s|’s)$")
@@ -559,6 +560,7 @@ def extract_entities_and_relations(
     # Keyed by (source, target, relation_or_cooccurrence_bucket)
     edge_accumulator: dict[tuple[str, str, str], dict] = {}
     sentence_direct_pairs: dict[tuple[int, frozenset[str]], bool] = {}
+    global_direct_pairs: set[frozenset[str]] = set()
 
     doc_sents = list(doc.sents)
     for sent_idx, sent in enumerate(doc_sents):
@@ -605,7 +607,9 @@ def extract_entities_and_relations(
                         confidence=confidence,
                         evidence=ev,
                     )
-                    sentence_direct_pairs[(sent_rec.index, frozenset({subj_id, obj_id}))] = True
+                    pair_key = frozenset({subj_id, obj_id})
+                    sentence_direct_pairs[(sent_rec.index, pair_key)] = True
+                    global_direct_pairs.add(pair_key)
 
         # 4b. Prepositional noun-to-noun associations ("development of COBOL")
         for token in sent:
@@ -646,6 +650,7 @@ def extract_entities_and_relations(
                                 evidence=ev,
                             )
                             sentence_direct_pairs[(sent_rec.index, pair_key)] = True
+                            global_direct_pairs.add(pair_key)
 
         # 4c. Transparent sentence co-occurrence fallback (undirected, lower confidence)
         if include_cooccurrence:
@@ -655,18 +660,14 @@ def extract_entities_and_relations(
                     for t in sent
                     if t.i in token_to_entity
                 )
-            )
+            )[:MAX_COOCCURRENCE_ENTITIES_PER_SENTENCE]
             for i in range(len(sent_entities)):
                 for j in range(i + 1, len(sent_entities)):
                     a_id, b_id = sent_entities[i], sent_entities[j]
                     pair_key = frozenset({a_id, b_id})
-                    if sentence_direct_pairs.get((sent_rec.index, pair_key)):
-                        continue
-                    # Also skip adding a redundant co-occurrence edge if any direct edge already connects them
-                    if any(
-                        {acc["source"], acc["target"]} == {a_id, b_id}
-                        and acc["category"] == "direct"
-                        for acc in edge_accumulator.values()
+                    if (
+                        sentence_direct_pairs.get((sent_rec.index, pair_key))
+                        or pair_key in global_direct_pairs
                     ):
                         continue
                     s_id, t_id = sorted((a_id, b_id))

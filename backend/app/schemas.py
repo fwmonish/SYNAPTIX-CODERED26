@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 EntityType = Literal[
     "Person",
@@ -161,8 +161,19 @@ class IngestRequest(BaseModel):
 
 class PathRequest(BaseModel):
     graph: KnowledgeGraph
-    sourceNodeId: str
-    targetNodeId: str
+    sourceNodeId: str = Field(min_length=1, max_length=128)
+    targetNodeId: str = Field(min_length=1, max_length=128)
+
+    @field_validator("graph")
+    @classmethod
+    def validate_graph_auxiliary_bounds(cls, value: KnowledgeGraph) -> KnowledgeGraph:
+        if len(value.sources) > 20:
+            raise ValueError("Graph contains too many source documents for pathfinding.")
+        if len(value.clusters) > 250:
+            raise ValueError("Graph contains too many clusters for pathfinding.")
+        if len(value.pipelineStages) > 20:
+            raise ValueError("Graph contains too many pipeline stage entries.")
+        return value
 
 
 class PathResponse(BaseModel):
