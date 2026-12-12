@@ -481,8 +481,14 @@ export const NetworkCanvas = forwardRef<NetworkCanvasHandle>(
         const activeFocusId = selectedNodeId ?? hoveredNodeId;
         const searchMatches = filteredRef.current.matchingSearchIds;
         const hasSearch = state.filters.searchQuery.trim().length > 0;
-        const activePathEdgeSet = new Set(state.activePath?.edgeIds ?? []);
-        const activePathNodeSet = new Set(state.activePath?.nodeIds ?? []);
+        const activePathEdgeSet =
+          state.activePath?.found && state.activePath.edgeIds.length > 0
+            ? new Set(state.activePath.edgeIds)
+            : null;
+        const activePathNodeSet =
+          state.activePath?.found && state.activePath.nodeIds.length > 0
+            ? new Set(state.activePath.nodeIds)
+            : null;
 
         // Compute neighbor set for active selection/hover (O(E) once per frame)
         const neighborSet = new Set<string>();
@@ -558,7 +564,7 @@ export const NetworkCanvas = forwardRef<NetworkCanvasHandle>(
           const target = link.target;
           const isDirect = link.edge.category === 'direct';
           const isSelectedEdge = link.id === selectedEdgeId;
-          const isPathEdge = activePathEdgeSet.has(link.id);
+          const isPathEdge = activePathEdgeSet?.has(link.id) ?? false;
           const touchesFocus =
             activeFocusId !== null &&
             (s.id === activeFocusId || target.id === activeFocusId);
@@ -654,7 +660,7 @@ export const NetworkCanvas = forwardRef<NetworkCanvasHandle>(
           const isHovered = n.id === hoveredNodeId;
           const isSearchHit = hasSearch && searchMatches.has(n.id);
           const isNeighbor = neighborSet.has(n.id);
-          const isPathNode = activePathNodeSet.has(n.id);
+          const isPathNode = activePathNodeSet?.has(n.id) ?? false;
 
           let alpha = 1;
           if (hasFocusDimming) {

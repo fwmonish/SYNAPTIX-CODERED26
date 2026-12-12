@@ -58,7 +58,9 @@ export function GalaxyMode() {
 
   const [webglAvailable] = useState<boolean>(() => detectWebGLSupport());
   const [contextLost, setContextLost] = useState(false);
-  const [filtersExpanded, setFiltersExpanded] = useState(true);
+  const [filtersExpanded, setFiltersExpanded] = useState(
+    () => typeof window === 'undefined' || window.innerWidth >= 860,
+  );
   const [cameraCommand, setCameraCommand] = useState<GalaxyCameraCommand | null>(
     null,
   );

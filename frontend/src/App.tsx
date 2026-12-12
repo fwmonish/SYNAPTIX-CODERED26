@@ -1,9 +1,43 @@
-import { useEffect } from 'react';
-import { TransformationChoreography } from './components/choreography/TransformationChoreography';
+import { lazy, Suspense, useEffect } from 'react';
+import { Loader2 } from 'lucide-react';
 import { LandingExperience } from './components/landing/LandingExperience';
-import { WorkspaceShell } from './components/workspace/WorkspaceShell';
 import { fetchHealth } from './services/api';
 import { useGraphStore } from './store/useGraphStore';
+
+const TransformationChoreography = lazy(() =>
+  import('./components/choreography/TransformationChoreography').then((m) => ({
+    default: m.TransformationChoreography,
+  })),
+);
+
+const WorkspaceShell = lazy(() =>
+  import('./components/workspace/WorkspaceShell').then((m) => ({
+    default: m.WorkspaceShell,
+  })),
+);
+
+function ViewLoader({ label }: { label: string }) {
+  return (
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 12,
+        background: 'var(--bg-void)',
+        color: 'var(--text-secondary)',
+        fontSize: 13.5,
+      }}
+      role="status"
+      aria-live="polite"
+    >
+      <Loader2 size={22} className="spin" style={{ color: 'var(--accent-cyan)' }} />
+      <span>{label}</span>
+    </div>
+  );
+}
 
 export default function App() {
   const screen = useGraphStore((s) => s.screen);
@@ -37,5 +71,19 @@ export default function App() {
     return <LandingExperience />;
   }
 
-  return choreographyActive ? <TransformationChoreography /> : <WorkspaceShell />;
+  return (
+    <Suspense
+      fallback={
+        <ViewLoader
+          label={
+            choreographyActive
+              ? 'Preparing Text-to-Universe synthesis…'
+              : 'Loading SYNAPTIX Workspace…'
+          }
+        />
+      }
+    >
+      {choreographyActive ? <TransformationChoreography /> : <WorkspaceShell />}
+    </Suspense>
+  );
 }

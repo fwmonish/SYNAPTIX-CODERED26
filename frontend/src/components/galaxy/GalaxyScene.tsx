@@ -305,6 +305,7 @@ export function GalaxyScene({
 
   useEffect(() => {
     return () => {
+      document.body.style.cursor = 'auto';
       resources.sphereGeo.dispose();
       resources.haloGeo.dispose();
       resources.coneGeo.dispose();

@@ -33,7 +33,9 @@ export function NetworkMode() {
   const setLowQuality = useGraphStore((s) => s.setLowQuality);
 
   const canvasRef = useRef<NetworkCanvasHandle | null>(null);
-  const [filtersExpanded, setFiltersExpanded] = useState(true);
+  const [filtersExpanded, setFiltersExpanded] = useState(
+    () => typeof window === 'undefined' || window.innerWidth >= 860,
+  );
 
   const filtered = useMemo(
     () => selectFilteredGraph(graph, filters),

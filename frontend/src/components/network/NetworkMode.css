@@ -1,8 +1,9 @@
 .network-stage {
   position: relative;
   width: 100%;
-  height: calc(100vh - 63px);
-  min-height: 540px;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
   overflow: hidden;
   background:
     radial-gradient(ellipse 68% 54% at 50% 48%, rgba(20, 34, 62, 0.38), transparent 72%),
@@ -354,20 +355,27 @@
 
 @media (max-width: 860px) {
   .network-hud-left {
-    width: calc(100% - 32px);
+    top: 12px;
+    left: 12px;
+    width: calc(100% - 24px);
     max-width: 320px;
   }
 
-  .network-inspector {
-    top: auto;
-    bottom: 64px;
-    right: 16px;
-    left: 16px;
-    width: auto;
-    max-height: 44%;
+  .network-hud-bottom-left {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .network-hud-bottom-right {
+    right: 10px;
+    bottom: 10px;
+    max-width: calc(100% - 20px);
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
-  .network-hud-bottom-left {
+  .network-hud-bottom-right .canvas-ctrl-btn span {
     display: none;
   }
 }
