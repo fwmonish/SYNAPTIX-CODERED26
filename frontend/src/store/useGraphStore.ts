@@ -114,7 +114,7 @@ export const useGraphStore = create<GraphStoreState>((set) => ({
   error: null,
 
   screen: 'landing',
-  viewMode: 'galaxy',
+  viewMode: 'network',
 
   choreographyActive: false,
   choreographyStageIndex: 0,
