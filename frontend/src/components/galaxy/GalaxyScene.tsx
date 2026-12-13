@@ -1,4 +1,4 @@
-import { type ComponentRef, useEffect, useMemo, useRef } from 'react';
+import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
@@ -23,6 +23,105 @@ const DIRECT_EDGE_COLOR = new THREE.Color('#3b82f6');
 const COOC_EDGE_COLOR = new THREE.Color('#475569');
 const PATH_EDGE_COLOR = new THREE.Color('#fbbf24');
 const DIM_EDGE_COLOR = new THREE.Color('#131c2e');
+
+const _projVec = new THREE.Vector3();
+const _camPosVec = new THREE.Vector3();
+const _camDirVec = new THREE.Vector3();
+const _deltaVec = new THREE.Vector3();
+
+/**
+ * Viewport-contained Drei <Html> wrapper:
+ * - Restricts zIndexRange to [10, 1] inside .galaxy-canvas-wrap's isolated stacking context
+ *   so labels can never overlap HUD controls (z-index: 20) or Evidence Explorer (z-index: 40).
+ * - Clamps active (selected/hovered) labels safely within viewport edges, and gracefully hides
+ *   secondary labels/cluster captions when they approach or exit the canvas viewport boundary.
+ */
+function ContainedHtml({
+  position,
+  distanceFactor,
+  clampToViewport = false,
+  marginX = 88,
+  marginY = 26,
+  children,
+}: {
+  position: [number, number, number];
+  distanceFactor: number;
+  clampToViewport?: boolean;
+  marginX?: number;
+  marginY?: number;
+  children: ReactNode;
+}) {
+  const innerRef = useRef<HTMLDivElement | null>(null);
+
+  const calculatePosition = useCallback(
+    (
+      el: THREE.Object3D,
+      camera: THREE.Camera,
+      size: { width: number; height: number },
+    ): [number, number] => {
+      _projVec.setFromMatrixPosition(el.matrixWorld);
+      _camPosVec.setFromMatrixPosition(camera.matrixWorld);
+      camera.getWorldDirection(_camDirVec);
+
+      const inFront =
+        _deltaVec.subVectors(_projVec, _camPosVec).dot(_camDirVec) > 0;
+
+      _projVec.project(camera);
+      const widthHalf = size.width / 2;
+      const heightHalf = size.height / 2;
+      let sx = _projVec.x * widthHalf + widthHalf;
+      let sy = -(_projVec.y * heightHalf) + heightHalf;
+
+      const node = innerRef.current;
+      if (!inFront || size.width <= 0 || size.height <= 0) {
+        if (node) node.style.visibility = 'hidden';
+        return [-9999, -9999];
+      }
+
+      const safeMarginX = Math.min(marginX, Math.max(24, size.width * 0.22));
+      const safeMarginY = Math.min(marginY, Math.max(18, size.height * 0.14));
+
+      if (clampToViewport) {
+        sx = Math.max(safeMarginX, Math.min(size.width - safeMarginX, sx));
+        sy = Math.max(safeMarginY, Math.min(size.height - safeMarginY, sy));
+        if (node) {
+          node.style.visibility = 'visible';
+          node.style.opacity = '1';
+        }
+        return [sx, sy];
+      }
+
+      const insideSafeBounds =
+        sx >= safeMarginX &&
+        sx <= size.width - safeMarginX &&
+        sy >= safeMarginY &&
+        sy <= size.height - safeMarginY;
+
+      if (node) {
+        node.style.visibility = insideSafeBounds ? 'visible' : 'hidden';
+        node.style.opacity = insideSafeBounds ? '1' : '0';
+      }
+
+      return [sx, sy];
+    },
+    [clampToViewport, marginX, marginY],
+  );
+
+  return (
+    <Html
+      position={position}
+      center
+      distanceFactor={distanceFactor}
+      zIndexRange={[10, 1]}
+      calculatePosition={calculatePosition}
+      style={{ pointerEvents: 'none' }}
+    >
+      <div ref={innerRef} style={{ pointerEvents: 'none' }}>
+        {children}
+      </div>
+    </Html>
+  );
+}
 
 /**
  * Distant, strictly non-interactive atmospheric starfield far outside the graph volume
@@ -727,11 +826,12 @@ export function GalaxyScene({
                 />
               </mesh>
               {showCaption && (
-                <Html
+                <ContainedHtml
                   position={[0, cluster.radius + 0.75, 0]}
-                  center
                   distanceFactor={34}
-                  style={{ pointerEvents: 'none' }}
+                  clampToViewport={isFocused}
+                  marginX={112}
+                  marginY={28}
                 >
                   <div
                     className={`galaxy-cluster-caption ${isFocused ? 'focused' : ''}`}
@@ -739,7 +839,7 @@ export function GalaxyScene({
                   >
                     {cluster.label}
                   </div>
-                </Html>
+                </ContainedHtml>
               )}
             </group>
           );
@@ -792,21 +892,22 @@ export function GalaxyScene({
         />
       )}
 
-      {/* Selective Distance-Scaled Labels */}
+      {/* Selective Distance-Scaled Labels (strictly contained to graph viewport) */}
       {labeledNodes.map((gNode) => {
         const isSelected = gNode.id === selectedNodeId;
         const isHovered = gNode.id === hoveredNodeId;
         return (
-          <Html
+          <ContainedHtml
             key={gNode.id}
             position={[
               gNode.position[0],
               gNode.position[1] + gNode.radius + 0.45,
               gNode.position[2],
             ]}
-            center
             distanceFactor={24}
-            style={{ pointerEvents: 'none' }}
+            clampToViewport={isSelected || isHovered}
+            marginX={92}
+            marginY={26}
           >
             <div
               className={`galaxy-node-label ${
@@ -819,7 +920,7 @@ export function GalaxyScene({
               />
               <span>{gNode.node.label}</span>
             </div>
-          </Html>
+          </ContainedHtml>
         );
       })}
     </>

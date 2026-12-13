@@ -180,6 +180,7 @@ export function GalaxyMode() {
       <div className="galaxy-canvas-wrap">
         <Canvas
           dpr={lowQuality ? [1, 1.25] : [1, 2]}
+          resize={{ scroll: false, debounce: { resize: 0, scroll: 0 } }}
           camera={{ position: [0, 12, 36], fov: 46, near: 0.2, far: 300 }}
           gl={{
             antialias: !lowQuality,

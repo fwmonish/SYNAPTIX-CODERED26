@@ -5,6 +5,8 @@
   min-height: 0;
   height: 100%;
   overflow: hidden;
+  isolation: isolate;
+  z-index: var(--z-canvas);
   background:
     radial-gradient(ellipse 68% 54% at 50% 48%, rgba(20, 34, 62, 0.38), transparent 72%),
     #04070f;
